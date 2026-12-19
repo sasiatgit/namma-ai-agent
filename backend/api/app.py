@@ -1,14 +1,14 @@
 import os
 import hmac
 import hashlib
+import traceback
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import PlainTextResponse
+from starlette.concurrency import run_in_threadpool
 
 from backend.services.whatsapp_service import process_message
-
-from starlette.concurrency import run_in_threadpool
 
 load_dotenv()
 
@@ -43,30 +43,59 @@ def verify_webhook(request: Request):
 @app.post("/webhook")
 async def receive_message(request: Request):
 
-    body = await request.body()
+    try:
 
-    app_secret = os.environ["WHATSAPP_APP_SECRET"]
+        print("STEP 1: Webhook received", flush=True)
 
-    expected_signature = "sha256=" + hmac.new(
-        app_secret.encode(),
-        body,
-        hashlib.sha256
-    ).hexdigest()
+        body = await request.body()
 
-    signature = request.headers.get(
-        "X-Hub-Signature-256", ""
-    )
+        app_secret = os.environ["WHATSAPP_APP_SECRET"]
 
-    if not hmac.compare_digest(
-        signature, expected_signature
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Invalid signature"
+        expected_signature = "sha256=" + hmac.new(
+            app_secret.encode(),
+            body,
+            hashlib.sha256
+        ).hexdigest()
+
+        signature = request.headers.get(
+            "X-Hub-Signature-256", ""
         )
 
-    payload = await request.json()
+        if not hmac.compare_digest(
+            signature, expected_signature
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Invalid signature"
+            )
 
-    await run_in_threadpool(process_message, payload)
+        print("STEP 2: Signature verified", flush=True)
 
-    return {"status": "received"}
+        payload = await request.json()
+
+        print("STEP 3: Payload parsed", flush=True)
+
+        print("STEP 4: Starting message processing", flush=True)
+
+        await run_in_threadpool(process_message, payload)
+
+        print("STEP 5: Message processing returned", flush=True)
+
+        return {"status": "received"}
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        print(
+            "WEBHOOK ERROR:", type(error).__name__,
+            flush=True
+        )
+
+        traceback.print_exc()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error"
+        )
