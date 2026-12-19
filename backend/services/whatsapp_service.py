@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from backend.services.agent_service import process_agent_message
+
 
 load_dotenv()
 
@@ -11,6 +11,7 @@ PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
 
 def process_message(payload: dict):
 
+    from backend.services.agent_service import process_agent_message
     for entry in payload.get("entry", []):
 
         if entry.get("id") != WABA_ID:
