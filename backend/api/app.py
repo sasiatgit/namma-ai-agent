@@ -1,0 +1,70 @@
+import os
+import hmac
+import hashlib
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import PlainTextResponse
+
+from backend.services.whatsapp_service import process_message
+
+load_dotenv()
+
+app = FastAPI()
+
+
+@app.get("/")
+def health_check():
+    return {"status": "running"}
+
+
+@app.get("/webhook")
+def verify_webhook(request: Request):
+
+    mode = request.query_params.get("hub.mode")
+    token = request.query_params.get("hub.verify_token")
+    challenge = request.query_params.get("hub.challenge")
+
+    if (
+        mode == "subscribe"
+        and token == os.getenv("WHATSAPP_VERIFY_TOKEN")
+        and challenge is not None
+    ):
+        return PlainTextResponse(challenge)
+
+    raise HTTPException(
+        status_code=403,
+        detail="Verification failed"
+    )
+
+
+@app.post("/webhook")
+async def receive_message(request: Request):
+
+    body = await request.body()
+
+    app_secret = os.environ["WHATSAPP_APP_SECRET"]
+
+    expected_signature = "sha256=" + hmac.new(
+        app_secret.encode(),
+        body,
+        hashlib.sha256
+    ).hexdigest()
+
+    signature = request.headers.get(
+        "X-Hub-Signature-256", ""
+    )
+
+    if not hmac.compare_digest(
+        signature, expected_signature
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid signature"
+        )
+
+    payload = await request.json()
+
+    process_message(payload)
+
+    return {"status": "received"}

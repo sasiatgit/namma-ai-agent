@@ -1,0 +1,13 @@
+[project]
+name = "namma-ai-agent"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-dotenv",
+    "httpx"
+]
+
+[tool.vercel]
+entrypoint = "backend/api/app.py"
