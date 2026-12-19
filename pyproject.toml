@@ -10,4 +10,4 @@ dependencies = [
 ]
 
 [tool.vercel]
-entrypoint = "backend/api/app.py"
+entrypoint = "backend.api.app:app"
