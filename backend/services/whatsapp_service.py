@@ -1,34 +1,63 @@
 import os
 
+from dotenv import load_dotenv
+from backend.services.agent_service import process_agent_message
+
+load_dotenv()
+
+WABA_ID = os.getenv("WHATSAPP_BUSINESS_ACCOUNT_ID")
+PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+
 
 def process_message(payload: dict):
 
     for entry in payload.get("entry", []):
 
-        if entry.get("id") != os.getenv(
-            "WHATSAPP_BUSINESS_ACCOUNT_ID"
-        ):
+        if entry.get("id") != WABA_ID:
             continue
 
         for change in entry.get("changes", []):
 
+            if change.get("field") != "messages":
+                continue
+
             value = change.get("value", {})
 
-            phone_id = value.get(
-                "metadata", {}
-            ).get("phone_number_id")
+            metadata = value.get("metadata", {})
 
-            if phone_id != os.getenv(
-                "WHATSAPP_PHONE_NUMBER_ID"
-            ):
+            if metadata.get("phone_number_id") != PHONE_NUMBER_ID:
                 continue
 
             for message in value.get("messages", []):
 
-                if message.get("type") == "text":
+                if message.get("type") != "text":
+                    continue
 
-                    sender = message.get("from")
-                    text = message["text"]["body"]
+                text = message.get("text", {}).get("body", "")
 
-                    print(f"Sender: {sender}")
-                    print(f"Message: {text}")
+                if not text.strip():
+                    continue
+
+                try:
+
+                    result = process_agent_message(text)
+
+                    print("\n--- AI Agent Result ---", flush=True)
+
+                    print("Action:", result["action"], flush=True)
+                    print("LLM Calls:", result["llm_calls"], flush=True)
+                    print("Tool Calls:", result["tool_calls_count"], flush=True)
+                    print("Executed Tools:", result["executed_tools"], flush=True)
+                    print("Input Tokens:", result["input_tokens"], flush=True)
+                    print("Output Tokens:", result["output_tokens"], flush=True)
+                    print("Total Tokens:", result["total_tokens"], flush=True)
+                    print("Safety Error:", result["safety_error"], flush=True)
+                    print("Budget Error:", result["budget_error"], flush=True)
+
+                except Exception as error:
+
+                    print(
+                        "Agent execution failed:",
+                        type(error).__name__,
+                        flush=True
+                    )

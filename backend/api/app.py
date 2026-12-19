@@ -8,6 +8,8 @@ from fastapi.responses import PlainTextResponse
 
 from backend.services.whatsapp_service import process_message
 
+from starlette.concurrency import run_in_threadpool
+
 load_dotenv()
 
 app = FastAPI()
@@ -65,6 +67,6 @@ async def receive_message(request: Request):
 
     payload = await request.json()
 
-    process_message(payload)
+    await run_in_threadpool(process_message, payload)
 
     return {"status": "received"}
