@@ -38,6 +38,14 @@ def send_whatsapp_reply(to: str, message: str):
         timeout=30
     )
 
+    if response.is_error:
+        error = response.json().get("error", {})
+
+        print("Meta HTTP Status:", response.status_code, flush=True)
+        print("Meta Error Code:", error.get("code"), flush=True)
+        print("Meta Error Subcode:", error.get("error_subcode"), flush=True)
+        print("Meta Error Message:", error.get("message"), flush=True)
+
     response.raise_for_status()
 
     return response.json()
