@@ -60,3 +60,21 @@ def process_message(payload: dict):
                     continue
 
                 print("Invoking AI agent", flush=True)
+                try:
+                    result = process_agent_message(text)
+
+                    print("\n--- AI Agent Result ---", flush=True)
+                    print("Action:", result["action"], flush=True)
+                    print("LLM Calls:", result["llm_calls"], flush=True)
+                    print("Tool Calls:", result["tool_calls_count"], flush=True)
+                    print("Executed Tools:", result["executed_tools"], flush=True)
+                    print("Input Tokens:", result["input_tokens"], flush=True)
+                    print("Output Tokens:", result["output_tokens"], flush=True)
+                    print("Total Tokens:", result["total_tokens"], flush=True)
+                    print("Safety Error:", result["safety_error"], flush=True)
+                    print("Budget Error:", result["budget_error"], flush=True)
+
+                except Exception as error:
+                    print("Agent execution failed:", type(error).__name__, flush=True)
+
+                
