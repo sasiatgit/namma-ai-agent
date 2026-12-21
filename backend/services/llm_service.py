@@ -13,6 +13,7 @@ llm = ChatGoogleGenerativeAI(
     model="gemini-3.5-flash-lite"
 )
 
+print("LLM service is called")
 tool_llm = llm.bind_tools(tools)
 
 structured_llm = llm.with_structured_output(

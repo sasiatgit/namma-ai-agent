@@ -4,6 +4,8 @@ from backend.agent.state import AgentState
 
 def process_agent_message(message: str):
 
+    print("agent service is called");
+
     initial_state: AgentState = {
         "message": message,
         "job_requirement": None,

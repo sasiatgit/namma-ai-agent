@@ -11,6 +11,8 @@ PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
 
 def process_message(payload: dict):
 
+    print("whatsapp service is called");
+
     from backend.services.agent_service import process_agent_message
     for entry in payload.get("entry", []):
 
