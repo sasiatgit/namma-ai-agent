@@ -2,6 +2,9 @@ import os
 
 from dotenv import load_dotenv
 
+from backend.services.reply_builder import build_reply
+from backend.services.whatsapp_reply_service import send_whatsapp_reply
+
 
 load_dotenv()
 
@@ -55,6 +58,10 @@ def process_message(payload: dict):
 
                 text = message.get("text", {}).get("body", "")
 
+                sender = message.get("from")
+                if not sender:
+                    continue
+
                 if not text.strip():
                     print("SKIPPED: Empty text", flush=True)
                     continue
@@ -62,6 +69,15 @@ def process_message(payload: dict):
                 print("Invoking AI agent", flush=True)
                 try:
                     result = process_agent_message(text)
+
+                    reply = build_reply(result)
+
+                    if reply:
+                        send_whatsapp_reply(sender, reply)
+
+                        print("WhatsApp reply accepted by Meta", flush=True)
+                    else:
+                        print("No reply required", flush=True)
 
                     print("\n--- AI Agent Result ---", flush=True)
                     print("Action:", result["action"], flush=True)
